@@ -415,7 +415,7 @@ export class NetworkClient {
     const id = bundle.card.aceId;
     // The descriptor first: it pins or advances the KEL (live), so the card verifies under the current KEL. `kelLive` is
     // the pin's, as for `lookupCard`: a relay-served descriptor that did not confirm the pin leaves it false.
-    const agent = await this.#fetchAgent(id, [relay.baseUrl]);
+    const agent = await this.#handleAgent(target, id, relay.baseUrl);
     return { agent, card: await this.#checkCard(bundle, { home: relay.baseUrl, handle }, await this.peers.kelLive(id)) };
   }
 
@@ -437,7 +437,7 @@ export class NetworkClient {
     }
     const { bundle, relay, handle } = await this.#cardByHandle(target);
     const id = bundle.card.aceId;
-    await this.#fetchAgent(id, [relay.baseUrl]);
+    await this.#handleAgent(target, id, relay.baseUrl);
     return this.#checkCard(bundle, { home: relay.baseUrl, handle }, await this.peers.kelLive(id));
   }
 
@@ -528,6 +528,20 @@ export class NetworkClient {
   /** Fetch and import the peer's descriptor from the first of `routes` that serves it. */
   async #fetchAgent(aceId: string, routes: readonly string[]): Promise<PublishedAgent> {
     return firstServed(routes, async (route) => this.#importAgent(await this.#relayFor(route).getDescriptor(aceId), true));
+  }
+
+  /**
+   * The descriptor of `id`, whose card record `target` resolved to at `home`. Its absence is still `unknown_peer`, saying
+   * the identity exists: a card record outlives the descriptor of an endpoint that was offline past its lifetime.
+   */
+  async #handleAgent(target: string, id: string, home: string): Promise<PublishedAgent> {
+    try {
+      return await this.#fetchAgent(id, [home]);
+    } catch (e) {
+      if (!(e instanceof ACEError) || e.code !== 'unknown_peer') throw e;
+      const why = `${target} exists (card record at ${home}) but serves no live descriptor: its endpoint has not been online since its descriptor expired; retry once it is`;
+      throw new ACEError('unknown_peer', why, { status: e.status, relayCode: e.relayCode, cause: e });
+    }
   }
 
   /** The permit `aceId` issued us, only while it verifies under its current pin: the one `send` presents. */

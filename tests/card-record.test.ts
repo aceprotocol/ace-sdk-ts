@@ -260,6 +260,20 @@ describe('card record over the relay', () => {
     expect(await alice.client.peers.kelLive(B)).toBe(true);
   });
 
+  it('a handle whose card record is served without a live descriptor is unknown_peer that says the identity exists', async () => {
+    const clock = new Clock();
+    const relay = new FakeRelay(clock.now);
+    const alice = await agent(relay, clock, { contact: 'open', handle: 'alice' });
+    const bob = await agent(relay, clock);
+    relay.descriptors.delete(alice.id.getACEId()); // Alice was offline past her descriptor's lifetime
+    for (const look of [() => bob.client.lookup('@alice@relay.test'), () => bob.client.lookupCard('@alice@relay.test')]) {
+      await expect(look()).rejects.toThrow(expect.objectContaining({
+        code: 'unknown_peer',
+        message: expect.stringContaining('@alice@relay.test exists (card record at https://relay.test) but serves no live descriptor'),
+      }));
+    }
+  });
+
   it('unparseable pin is storage_failed', async () => {
     const clock = new Clock();
     const relay = new FakeRelay(clock.now);
