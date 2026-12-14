@@ -50,7 +50,7 @@ export const MAX_DESCRIPTOR_RELAYS = 4;
  * reachable (its card verifies only under a live descriptor). Freshness does not depend on it: the prekey still rotates
  * every PREKEY_ROTATION_SECONDS, which republishes the descriptor at the next upkeep.
  */
-export const DEFAULT_DESCRIPTOR_LIFETIME = 604_800;
+export const DEFAULT_DESCRIPTOR_LIFETIME = MAX_DESCRIPTOR_LIFETIME;
 /** Reference prekey rotation period. */
 export const PREKEY_ROTATION_SECONDS = 86_400;
 export const OUTBOX_FIRST_RETRY_SECONDS = 60;

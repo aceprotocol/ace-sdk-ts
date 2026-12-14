@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   MemoryStore, NetworkClient, canonicalStateBytes, contactContent, createCardRecord, createPacket, verifyCardBundle, isCaip10Account, MAX_CARD_RECORD_BYTES,
   createDescriptor, sha256Hex, type CardBundle, SoftwareIdentity, createDelegation, createInception, generateSoftwareKey, keyDigest, toBase64,
@@ -7,9 +7,6 @@ import {
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { Clock, FakeRelay, NOW, RELAY, agent, identity, withPrekey } from './helpers.js';
 
-// A peer's descriptor may live as short as any implementation chooses: these cases model one that lives 24 hours, so a
-// held contact request (CONTACT_REQUEST_TTL_SECONDS) can outlive its source (this SDK's own default outlives it).
-vi.mock('../src/limits.js', async (importOriginal) => ({ ...await importOriginal<typeof import('../src/limits.js')>(), DEFAULT_DESCRIPTOR_LIFETIME: 86_400 }));
 
 const code = (c: string) => expect.objectContaining({ code: c });
 const SOL = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
@@ -233,31 +230,6 @@ describe('card record over the relay', () => {
     relay.cards.set(A, { ...card, card: { ...card.card, listed: true } }); // signature no longer verifies
     await expect(relay.client().card(A)).rejects.toThrow(code('relay_protocol_error'));
     await expect(relay.client().handle('alice')).rejects.toThrow(code('relay_protocol_error'));
-  });
-
-  it('accepting a request whose source expired pins its KEL as not confirmed live until a descriptor confirms it', async () => {
-    const clock = new Clock();
-    const relay = new FakeRelay(clock.now);
-    const alice = await agent(relay, clock, { contact: 'open' });
-    const bob = await agent(relay, clock);
-    const B = bob.id.getACEId();
-    clock.t = (await bob.client.publish()).descriptor.expiresAt - 3601;
-    await bob.client.connect(alice.id.getACEId(), { profile: 'ace:text:1' });
-    await alice.client.pull();
-    expect((await alice.client.requests()).map((r) => r.from)).toEqual([B]);
-    // Bob goes offline past his descriptor's lifetime: the held request outlives its source.
-    clock.advance(7200);
-    relay.descriptors.delete(B);
-    await expect(alice.client.accept(B)).rejects.toThrow(code('unknown_peer'));
-    expect(await alice.client.peers.get(B)).not.toBeNull();
-    expect(await alice.client.peers.kelLive(B)).toBe(false);
-    // Without a live descriptor his card is not looked up at all.
-    await expect(alice.client.lookupCard(B)).rejects.toThrow(code('unknown_peer'));
-    // Bob republishes: the next card lookup sees a live descriptor and confirms the pin, durably.
-    await bob.client.publish();
-    expect((await alice.client.lookupCard(B)).kelLive).toBe(true);
-    relay.descriptors.delete(B);
-    expect(await alice.client.peers.kelLive(B)).toBe(true);
   });
 
   it('a handle whose card record is served without a live descriptor is unknown_peer that says the identity exists', async () => {

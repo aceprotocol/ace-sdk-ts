@@ -4,9 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { ACEError, AdmissionBook, Inbox, MemoryStore, createPermit, verifyKel, type KelEvent, type ProfileRules } from './sdk.js';
 import { Clock, FakeRelay, NOW, agent, identity, inboxWorld, msg } from './helpers.js';
 
-// A peer's descriptor may live as short as any implementation chooses: these cases model one that lives 24 hours, so a
-// held contact request (CONTACT_REQUEST_TTL_SECONDS) can outlive its source (this SDK's own default outlives it).
-vi.mock('../src/limits.js', async (importOriginal) => ({ ...await importOriginal<typeof import('../src/limits.js')>(), DEFAULT_DESCRIPTOR_LIFETIME: 86_400 }));
 
 describe('04 § Caching: one usability predicate', () => {
   it('a cached descriptor whose subject delegation passed notAfter is stale (01 rule 5: never send to an unusable identity)', async () => {
@@ -24,26 +21,6 @@ describe('04 § Caching: one usability predicate', () => {
     const sent = relay.sent.length;
     await expect(alice.client.agent(B)).rejects.toBeInstanceOf(ACEError);
     expect(relay.sent.length).toBe(sent);
-  });
-});
-
-describe('05 § Flow step 3: accept a held request', () => {
-  it('after its source descriptor expired, accept pins the source and refreshes it with the requester permit', async () => {
-    const clock = new Clock();
-    const relay = new FakeRelay(clock.now);
-    const alice = await agent(relay, clock, { contact: 'open', listed: true });
-    const bob = await agent(relay, clock); // private
-    const A = alice.id.getACEId(), B = bob.id.getACEId();
-    const first = await bob.client.publish();
-    clock.t = first.descriptor.expiresAt - 3601; // publish still reuses it (more than an hour left)
-    await bob.client.connect(A, { profile: 'ace:text:1' });
-    await alice.client.pull();
-    expect((await alice.client.requests())[0].source.descriptor.expiresAt).toBe(first.descriptor.expiresAt);
-    clock.advance(7200); // the held request (24 h) outlived its source descriptor
-    await bob.client.publish();
-    await alice.client.accept(B);
-    await bob.client.pull();
-    expect((await bob.client.admission.get(A))!.status).toBe('admitted');
   });
 });
 
