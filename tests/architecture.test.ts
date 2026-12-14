@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { ACEError, AdmissionBook, Inbox, MemoryStore, createPermit, verifyKel, type KelEvent, type ProfileRules } from './sdk.js';
 import { Clock, FakeRelay, NOW, agent, identity, inboxWorld, msg } from './helpers.js';
 
+// A peer's descriptor may live as short as any implementation chooses: these cases model one that lives 24 hours, so a
+// held contact request (CONTACT_REQUEST_TTL_SECONDS) can outlive its source (this SDK's own default outlives it).
+vi.mock('../src/limits.js', async (importOriginal) => ({ ...await importOriginal<typeof import('../src/limits.js')>(), DEFAULT_DESCRIPTOR_LIFETIME: 86_400 }));
+
 describe('04 § Caching: one usability predicate', () => {
   it('a cached descriptor whose subject delegation passed notAfter is stale (01 rule 5: never send to an unusable identity)', async () => {
     const clock = new Clock();

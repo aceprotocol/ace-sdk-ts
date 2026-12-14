@@ -45,8 +45,12 @@ export const MAX_FETCH_ATTEMPTS = 3;
 
 export const MAX_DESCRIPTOR_PROFILES = 32;
 export const MAX_DESCRIPTOR_RELAYS = 4;
-/** Reference descriptor lifetime (the default `ttl`; at most MAX_DESCRIPTOR_LIFETIME). */
-export const DEFAULT_DESCRIPTOR_LIFETIME = 86_400;
+/**
+ * Reference descriptor lifetime (the default `ttl`): MAX_DESCRIPTOR_LIFETIME, so an endpoint offline for days stays
+ * reachable (its card verifies only under a live descriptor). Freshness does not depend on it: the prekey still rotates
+ * every PREKEY_ROTATION_SECONDS, which republishes the descriptor at the next upkeep.
+ */
+export const DEFAULT_DESCRIPTOR_LIFETIME = 604_800;
 /** Reference prekey rotation period. */
 export const PREKEY_ROTATION_SECONDS = 86_400;
 export const OUTBOX_FIRST_RETRY_SECONDS = 60;

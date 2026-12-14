@@ -138,7 +138,7 @@ export interface DescriptorOptions extends VerifyOptions {
   profiles: NetworkProfile[];
   ext?: Record<string, JSONObject>;
   now?: number;
-  /** Lifetime in seconds: 86400 by default, at most MAX_DESCRIPTOR_LIFETIME. */
+  /** Lifetime in seconds: DEFAULT_DESCRIPTOR_LIFETIME by default, at most MAX_DESCRIPTOR_LIFETIME. */
   ttl?: number;
 }
 

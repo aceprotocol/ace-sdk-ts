@@ -343,7 +343,7 @@ describe('relay blocks, upkeep and auth', () => {
     relay.inject.push({ path: '/v1/send', status: 503, code: 'internal_error' });
     const sent = await bob.client.send(a, TEXT, { message: 'hi' });
     expect(sent.status).toBe('pending');
-    clock.advance(86_400); // descriptors need republishing
+    clock.advance(86_400); // the prekey rotates: descriptors need republishing
     await alice.client.maintain();
     relay.inject.push({ path: '/v1/descriptor', status: 503, code: 'internal_error' });
     await expect(bob.client.maintain()).rejects.toMatchObject({ code: 'relay_unavailable' }); // publish failed ...

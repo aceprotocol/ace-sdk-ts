@@ -21,7 +21,7 @@ describe('descriptor', () => {
     for (const extra of [{ visibility: 'public' }, { handle: 'alice' }, { card: {} }]) {
       expect(() => verifyPublishedAgent({ ...agent, descriptor: { ...agent.descriptor, ...extra } }, NOW)).toThrow(code('invalid_authorization'));
     }
-    expect(() => verifyPublishedAgent(agent, NOW + 86_400)).toThrow(code('invalid_authorization')); // default lifetime 86400
+    expect(() => verifyPublishedAgent(agent, NOW + 604_800)).toThrow(code('invalid_authorization')); // default lifetime 604800
   });
 
   it('field rules: lifetime, prekey id, loopback relays, ext', async () => {

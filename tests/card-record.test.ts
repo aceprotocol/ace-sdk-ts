@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   MemoryStore, NetworkClient, canonicalStateBytes, contactContent, createCardRecord, createPacket, verifyCardBundle, isCaip10Account, MAX_CARD_RECORD_BYTES,
   createDescriptor, sha256Hex, type CardBundle, SoftwareIdentity, createDelegation, createInception, generateSoftwareKey, keyDigest, toBase64,
@@ -6,6 +6,10 @@ import {
 } from './sdk.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { Clock, FakeRelay, NOW, RELAY, agent, identity, withPrekey } from './helpers.js';
+
+// A peer's descriptor may live as short as any implementation chooses: these cases model one that lives 24 hours, so a
+// held contact request (CONTACT_REQUEST_TTL_SECONDS) can outlive its source (this SDK's own default outlives it).
+vi.mock('../src/limits.js', async (importOriginal) => ({ ...await importOriginal<typeof import('../src/limits.js')>(), DEFAULT_DESCRIPTOR_LIFETIME: 86_400 }));
 
 const code = (c: string) => expect.objectContaining({ code: c });
 const SOL = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
