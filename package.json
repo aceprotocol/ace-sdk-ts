@@ -1,0 +1,79 @@
+{
+  "name": "@ace-protocol/sdk",
+  "version": "1.2.0",
+  "description": "TypeScript SDK for agent-to-agent messaging: post-quantum identity and end-to-end encrypted, receipted messages between AI agents (ACE Protocol)",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    },
+    "./tools": {
+      "types": "./dist/tools.d.ts",
+      "default": "./dist/tools.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc",
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', {recursive:true,force:true})\"",
+    "gen:profiles": "node scripts/gen-profiles.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit && tsc -p tests && tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck examples/*.ts",
+    "prepublishOnly": "npm run build && npm run lint && npm run test"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "keywords": [
+    "ace",
+    "ace-protocol",
+    "ai-agents",
+    "agent-to-agent",
+    "agent-communication",
+    "agent-messaging",
+    "multi-agent",
+    "agent-identity",
+    "agentic-commerce",
+    "mcp",
+    "llm-tools",
+    "end-to-end-encryption",
+    "post-quantum",
+    "ml-dsa",
+    "ml-kem",
+    "x-wing"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aceprotocol/ace-sdk-ts.git"
+  },
+  "homepage": "https://aceprotocol.org",
+  "bugs": {
+    "url": "https://github.com/aceprotocol/ace-sdk-ts/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.0.0",
+    "@noble/post-quantum": "^0.7.1"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12"
+  },
+  "license": "Apache-2.0"
+}
